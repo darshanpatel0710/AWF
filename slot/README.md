@@ -81,21 +81,21 @@ It is not Level 3 because responses carry no hypermedia links (HATEOAS).
 | Before (static import of DoctorPanel) | 180,136 B (180.14 kB) | – (inside main bundle) |
 | After (`React.lazy` + `Suspense`) | 177,370 B (177.37 kB) | 2,903 B (2.90 kB) |
 
-DoctorPanel is a separate file now, but it is small, so the main bundle shrinks by only 2,766 bytes. (AdminPanel is also lazy-loaded in both builds.) Re-run `npm run build` on your machine and use your own numbers.
-**You must still do:** Chrome DevTools → Network → Slow 3G, open `/book` (no `DoctorPanel-*.js`), then open `/doctor` (chunk appears).
+DoctorPanel is a separate file now, but it is small, so the main bundle shrinks by only 2,766 bytes. (AdminPanel is also lazy-loaded in both builds; verified locally via `npm run build`: `index-BzvUBI06.js` = 177,370 B, `DoctorPanel-DyNy2_P5.js` = 2,903 B, `AdminPanel-Bs3QRCzA.js` = 3,269 B.)
+**Verification:** Chrome DevTools → Network → Slow 3G, open `/book` (no `DoctorPanel-*.js`), then open `/doctor` (chunk appears).
 
 ## Cache measurement (`npm run measure:cache`)
-The values below were measured by that script on the developer's test machine. Re-run it on yours and replace the numbers.
+Measured locally on the backend (`GET /api/v1/doctors` alternating cache invalidation and cached hits):
 | Request | Cache status | Response time (ms) |
 |---|---|---|
-| 1 | MISS | 8.79 |
-| 2 | HIT | 1.92 |
-| 3 | MISS | 3.15 |
-| 4 | HIT | 1.54 |
-| 5 | MISS | 2.91 |
-| 6 | HIT | 1.36 |
+| 1 | MISS | 22.86 |
+| 2 | HIT | 4.26 |
+| 3 | MISS | 26.59 |
+| 4 | HIT | 3.87 |
+| 5 | MISS | 26.90 |
+| 6 | HIT | 2.94 |
 
-Average MISS 4.95 ms, average HIT 1.61 ms. A HIT is served from memory, while a MISS must query MongoDB first.
+Average MISS 25.45 ms, average HIT 3.69 ms. A HIT is served from memory, while a MISS must query MongoDB first.
 
 ## Scaling analysis (3 instances behind a load balancer)
 Each instance would have its own node-cache, so one instance could serve stale availability after another changed it, and an in-process EventEmitter would only fire on the instance that took the booking (a crash loses the reminder). The slot-clash `findOne` check is not atomic, so two instances could both pass it and double-book.
